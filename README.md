@@ -1,5 +1,7 @@
 # 语音输入 · Hana v2 App
 
+![语音输入](assets/readme/hero.svg)
+
 把语音转成文字，复用 Hana 原生话筒位置。管理界面是一张独立卡片，不占用 Hana 设置页。
 
 ## 功能
