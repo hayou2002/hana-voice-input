@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "voice-input",
   "name": "语音输入",
-  "version": "0.5.1",
+  "version": "0.0.1",
   "description": "使用 Hana 原生话筒位置把语音转成文字；支持豆包免费流式识别、云端识别与本地自定义模型。管理卡片可切换方案、查看服务状态并启停本地服务。",
   "hidden": false,
   "entry": "index.js",
