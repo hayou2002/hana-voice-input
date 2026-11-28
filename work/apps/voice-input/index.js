@@ -988,11 +988,45 @@ export default defineApp(async (sdk) => {
     });
   });
 
-  /* 启动时尽量把方案同步到 Hana 的供应商模型列表；服务没起来就留给下次保存。 */
-  void fetch("http://127.0.0.1:41999/gateway/sync-models", {
-    method: "POST",
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => {});
+  /**
+   * 启动 Hana 时把豆包本地服务拉起来。
+   *
+   * `service-paused` 是用户手动停止服务时留下的标记；有它时不自动拉起，
+   * 否则用户每次重启都会被违背一次“我刚刚点了停止”。
+   */
+  async function syncGatewayModels() {
+    try {
+      await fetch("http://127.0.0.1:41999/gateway/sync-models", {
+        method: "POST",
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      /* 服务没起来或还没就绪时留给下一次 */
+    }
+  }
+
+  async function ensureServiceOnStartup() {
+    if (fs.existsSync(pauseFile)) return;
+    const current = readServiceStatus();
+    if (!current.running) {
+      serviceStartPending += 1;
+      try {
+        await runInstaller(sdk, hanaHome, "service", installLogFile);
+        appendLog(installLogFile, `[${stamp()}] [service] Hana 启动时已自动拉起豆包服务`);
+      } catch (error) {
+        appendLog(
+          installLogFile,
+          `[${stamp()}] [service] 启动时自动拉起失败：${error?.message || String(error)}`,
+        );
+        return;
+      } finally {
+        serviceStartPending = Math.max(0, serviceStartPending - 1);
+      }
+    }
+    await syncGatewayModels();
+  }
+
+  void ensureServiceOnStartup();
 
 
   await sdk.logger.info("voice-input settings loaded");

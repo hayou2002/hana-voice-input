@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcfaf5"/>
+      <stop offset="1" stop-color="#f1eadc"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 .038"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="600" height="900" fill="url(#paper)"/>
+  <rect width="600" height="900" filter="url(#grain)" opacity=".55"/>
+
+  <path d="M76 88h448M76 812h448" stroke="#d9cfbf" stroke-width="1"/>
+  <g fill="#cfc3b1">
+    <circle cx="76" cy="88" r="2.5"/><circle cx="524" cy="88" r="2.5"/>
+    <circle cx="76" cy="812" r="2.5"/><circle cx="524" cy="812" r="2.5"/>
+  </g>
+
+  <g font-family="Segoe UI, sans-serif">
+    <text x="76" y="150" fill="#8d8374" font-size="13" letter-spacing="5.5">HANA · VOICE READER</text>
+    <text x="76" y="232" fill="#2b2a25" font-family="Georgia, serif" font-size="58" font-weight="700">语音朗读</text>
+    <text x="78" y="270" fill="#756d60" font-size="17">把回复读出来，也把语气读对。</text>
+  </g>
+
+  <g transform="translate(150 336)">
+    <rect width="300" height="300" rx="34" fill="#fffdf8" stroke="#e0d6c6" stroke-width="1.5"/>
+    <circle cx="150" cy="150" r="106" fill="#f2f6f1"/>
+
+    <path d="M103 132h28l42-32v100l-42-32h-28z" fill="#3d7a5e"/>
+    <path d="M196 116c17 17 17 51 0 68" fill="none" stroke="#5f9274" stroke-width="7" stroke-linecap="round"/>
+    <path d="M216 96c30 31 30 77 0 108" fill="none" stroke="#79a387" stroke-width="7" stroke-linecap="round"/>
+    <path d="M236 76c43 45 43 103 0 148" fill="none" stroke="#a8c0ac" stroke-width="7" stroke-linecap="round"/>
+
+    <g fill="#c7b8a3">
+      <rect x="70" y="224" width="160" height="6" rx="3"/>
+      <rect x="70" y="240" width="118" height="6" rx="3"/>
+      <rect x="70" y="256" width="136" height="6" rx="3"/>
+    </g>
+    <circle cx="236" cy="244" r="7" fill="#3d7a5e"/>
+  </g>
+
+  <g font-family="Segoe UI, sans-serif" font-size="14" fill="#6f685b">
+    <text x="76" y="696">云端 TTS · 本地播放 · 自动朗读</text>
+    <text x="76" y="724">代码 / 链接 / 数字 / 停顿</text>
+    <text x="76" y="752">先短段出声，后续预取</text>
+  </g>
+
+  <text x="76" y="850" fill="#a69b89" font-family="Segoe UI, sans-serif" font-size="11" letter-spacing="3">READ · LISTEN · KEEP THE THOUGHT</text>
+</svg>

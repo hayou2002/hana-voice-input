@@ -1,0 +1,132 @@
+{
+  "manifestVersion": 2,
+  "id": "voice-reader",
+  "name": "语音朗读",
+  "version": "0.0.1",
+  "description": "AI 回复下方的小喇叭与自动朗读。支持豆包内置语音、云端 TTS 自定义方案、音色获取、朗读策略、情绪与缓存预取；完全独立于语音输入。",
+  "entry": "index.js",
+  "icon": "assets/icon.svg",
+  "minAppVersion": "1.5.118-beta",
+  "capabilities": [
+    "app/media.provide",
+    "app/models.read",
+    "app/provider.credentials.read",
+    "app/provider.models.manage",
+    "app/tools.expose-to-model",
+    "app/process.spawn",
+    "app/sessions.read",
+    "app/hooks.observe"
+  ],
+  "network": {
+    "allowedHosts": [
+      "api.openai.com",
+      "api.deepseek.com",
+      "api.mistral.ai",
+      "generativelanguage.googleapis.com",
+      "*.tts.speech.microsoft.com",
+      "api.minimaxi.com",
+      "api.minimax.chat",
+      "dashscope.aliyuncs.com",
+      "*.aliyuncs.com",
+      "api.groq.com",
+      "api.x.ai",
+      "api.elevenlabs.io",
+      "api.xiaomimimo.com",
+      "api.stepfun.com",
+      "api.fish.audio",
+      "openspeech.bytedance.com",
+      "registry.npmjs.org",
+      "github.com",
+      "*.githubusercontent.com",
+      "*.cnzc.site"
+    ],
+    "methods": ["GET", "POST"],
+    "allowLocalhost": false,
+    "defaultTimeoutMs": 600000,
+    "maxResponseBytes": 471859200
+  },
+  "contributes": {
+    "cards": [
+      {
+        "id": "manager",
+        "title": "语音朗读",
+        "description": "声音方案、朗读策略与缓存管理",
+        "route": "/card.html",
+        "face": { "image": "assets/cover.svg" },
+        "cardForm": "framed",
+        "titleMode": "auto",
+        "detached": { "route": "/card.html" },
+        "detachedDefaultSize": { "width": 400, "height": 760 }
+      }
+    ],
+    "ui": {
+      "messageActions": [
+        {
+          "id": "read-aloud",
+          "title": "朗读",
+          "icon": "assets/speaker.svg",
+          "messages": "assistant",
+          "toolName": "read_message"
+        }
+      ]
+    },
+    "providers": [
+      {
+        "id": "voice-reader",
+        "displayName": "语音朗读",
+        "authType": "none",
+        "capabilities": {
+          "media": {
+            "speechGeneration": {
+              "models": [
+                {
+                  "id": "seed-tts-2.0-standard",
+                  "displayName": "豆包语音合成（内置）",
+                  "protocolId": "vr-volcengine-speech",
+                  "inputs": ["text"],
+                  "outputs": ["audio"],
+                  "defaultVoiceId": "zh_female_vv_uranus_bigtts",
+                  "voices": [
+                    { "id": "zh_female_vv_uranus_bigtts", "displayName": "Vivi 2.0" },
+                    { "id": "zh_female_xiaohe_uranus_bigtts", "displayName": "小何 2.0" },
+                    { "id": "zh_male_m191_uranus_bigtts", "displayName": "云舟 2.0" },
+                    { "id": "zh_male_taocheng_uranus_bigtts", "displayName": "小天 2.0" },
+                    { "id": "zh_male_liufei_uranus_bigtts", "displayName": "刘飞 2.0" },
+                    { "id": "zh_female_sophie_uranus_bigtts", "displayName": "魅力苏菲 2.0" },
+                    { "id": "zh_female_qingxinnvsheng_uranus_bigtts", "displayName": "清新女声 2.0" },
+                    { "id": "zh_female_cancan_uranus_bigtts", "displayName": "知性灿灿 2.0" },
+                    { "id": "en_male_tim_uranus_bigtts", "displayName": "Tim" }
+                  ],
+                  "modes": [
+                    {
+                      "id": "text2speech",
+                      "label": "文本转语音",
+                      "parameterSchema": {
+                        "type": "object",
+                        "properties": {
+                          "voice": { "type": "string" },
+                          "speed": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 2,
+                            "default": 1
+                          },
+                          "format": {
+                            "type": "string",
+                            "enum": ["mp3"],
+                            "default": "mp3"
+                          }
+                        }
+                      },
+                      "defaults": { "speed": 1, "format": "mp3" }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

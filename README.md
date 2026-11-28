@@ -1,4 +1,4 @@
-# 语音输入 · Hana v2 App
+# 语音输入与语音朗读 · Hana v2 App
 
 ![语音输入](assets/readme/hero.svg)
 
@@ -18,12 +18,17 @@
 
 ```
 work/apps/voice-input/    App 源码（manifest、入口、卡片、服务、安装器）
+work/apps/voice-reader/   App 源码（manifest、入口、卡片、TTS 协议与流式播放）
 ```
 
 ## 安装
 
 把 `work/apps/voice-input` 打包成 Hana App zip 后安装，或在开发环境直接放入
 `<HANA_HOME>/apps/voice-input`。首次安装后需要重启 Hana，让 Provider 和渲染层补丁生效。
+
+语音朗读同理：把 `work/apps/voice-reader` 打包成 Hana App zip 后安装，或在开发环境
+直接放入 `<HANA_HOME>/apps/voice-reader`。它独立于语音输入，只提供 AI 回复的小喇叭、
+自动朗读、云端 TTS 方案与流式播放。
 
 ## 兼容
 
