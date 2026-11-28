@@ -1,0 +1,6 @@
+{
+  "id": "doubao-ime",
+  "type": "provider-plugin",
+  "schemaVersion": 1,
+  "provider": "doubao-ime"
+}

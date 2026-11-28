@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>语音输入</title>
+    <link rel="stylesheet" href="./card.css" />
+  </head>
+  <body>
+    <main class="card" aria-label="语音输入管理">
+      <header class="card-head">
+        <div class="identity">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2.5" width="6" height="11" rx="3" />
+              <path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5" />
+              <path d="M12 18.5v3" />
+            </svg>
+          </span>
+          <div class="identity-copy">
+            <div class="title-line">
+              <h1>语音输入</h1>
+              <span id="statusDot" class="status-dot" data-tone="idle" aria-hidden="true"></span>
+            </div>
+            <p id="summary" class="summary">正在检查服务状态…</p>
+          </div>
+        </div>
+        <button id="refreshBtn" class="refresh-button" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 1 0-2.6 6" />
+            <path d="M20 5v6h-6" />
+          </svg>
+          刷新
+        </button>
+      </header>
+
+      <div class="card-scroll">
+        <p id="banner" class="banner" role="status" hidden></p>
+
+        <section class="block" aria-labelledby="basicTitle">
+          <div class="block-head">
+            <h2 id="basicTitle">输入设置</h2>
+            <span id="saveBadge" class="badge">已同步</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-copy">
+              <span class="row-title">启用原生话筒</span>
+              <span class="row-note">关闭后输入框不再显示话筒</span>
+            </div>
+            <label class="switch">
+              <input id="enabled" type="checkbox" role="switch" aria-label="启用原生话筒" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="switch-row" id="streamingRow">
+            <div class="switch-copy">
+              <span class="row-title">边说边显示</span>
+              <span class="row-note">录音时把临时结果实时写进输入框</span>
+            </div>
+            <label class="switch">
+              <input id="streaming" type="checkbox" role="switch" aria-label="边说边显示" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-title" id="buttonModeLabel">按钮模式</span>
+              <span class="field-note">输入框右侧怎么排布</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-labelledby="buttonModeLabel">
+              <label>
+                <input type="radio" name="buttonMode" value="split" />
+                <span>常驻话筒 + 发送</span>
+              </label>
+              <label>
+                <input type="radio" name="buttonMode" value="native" />
+                <span>原生单按钮</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-title" id="insertModeLabel">文字插入位置</span>
+              <span class="field-note">识别结果写到草稿的哪里</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-labelledby="insertModeLabel">
+              <label>
+                <input type="radio" name="insertMode" value="cursor" />
+                <span>光标处</span>
+              </label>
+              <label>
+                <input type="radio" name="insertMode" value="append" />
+                <span>草稿末尾</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span class="field-title" id="languageLabel">识别语言</span>
+              <span class="field-note">自动识别适合中英混说</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-labelledby="languageLabel">
+              <label>
+                <input type="radio" name="language" value="auto" />
+                <span>自动</span>
+              </label>
+              <label>
+                <input type="radio" name="language" value="zh" />
+                <span>中文</span>
+              </label>
+              <label>
+                <input type="radio" name="language" value="en" />
+                <span>英文</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="apply-bar">
+            <button id="applyBtn" class="button primary" type="button" disabled>应用设置</button>
+            <button id="revertBtn" class="button ghost" type="button" disabled>放弃改动</button>
+          </div>
+          <p id="applyHint" class="hint" role="status"></p>
+        </section>
+
+        <section class="block" aria-labelledby="providerTitle">
+          <div class="block-head">
+            <h2 id="providerTitle">识别方案</h2>
+            <div class="head-actions">
+              <span id="activeBadge" class="badge">未选择</span>
+              <button id="addProfileBtn" class="button primary small" type="button">添加方案</button>
+            </div>
+          </div>
+
+          <div class="switch-row compact">
+            <div class="switch-copy">
+              <span class="row-title">启用语音识别</span>
+              <span class="row-note">总开关；关闭后所有方案都不可用</span>
+            </div>
+            <label class="switch">
+              <input id="asrEnabled" type="checkbox" role="switch" aria-label="启用语音识别" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <p id="asrError" class="inline-message bad" role="status" hidden></p>
+
+          <div id="profileListView">
+            <ul id="profileList" class="profile-list" aria-label="已添加的识别方案"></ul>
+            <p id="profileEmpty" class="empty-state" hidden>
+              还没有识别方案。点右上角「添加方案」开始配置。
+            </p>
+          </div>
+
+          <form id="profileForm" class="profile-form" novalidate hidden>
+            <div class="form-title-row">
+              <strong id="profileFormTitle">添加识别方案</strong>
+              <span id="profileFormStep" class="badge">选择协议</span>
+            </div>
+
+            <div id="presetStep" class="form-step">
+              <p class="form-intro">先选择识别协议，再填写连接参数。</p>
+              <div id="presetGroups" class="protocol-groups"></div>
+              <p id="presetError" class="inline-message bad" role="status" hidden></p>
+              <div class="form-actions">
+                <span class="form-spacer"></span>
+                <button id="presetCancelBtn" class="button ghost" type="button">取消</button>
+              </div>
+            </div>
+
+            <div id="fieldStep" class="form-step" hidden>
+              <div class="picked-protocol">
+                <div class="picked-copy">
+                  <strong id="pickedName">—</strong>
+                  <p id="pickedHint"></p>
+                </div>
+                <button id="changePresetBtn" class="link-button" type="button">更换</button>
+              </div>
+
+              <div class="form">
+                <label class="field">
+                  <span class="field-title">方案名称</span>
+                  <input id="profileName" type="text" maxlength="60" autocomplete="off" placeholder="给这个方案起个名字" />
+                </label>
+
+                <label id="keyField" class="field">
+                  <span class="field-title">API Key</span>
+                  <input id="profileApiKey" type="password" autocomplete="new-password" placeholder="sk-…" />
+                  <span id="keyNote" class="field-note">尚未保存密钥</span>
+                </label>
+
+                <label id="baseField" class="field">
+                  <span class="field-title">服务地址</span>
+                  <input id="profileBaseUrl" type="url" spellcheck="false" autocomplete="off" placeholder="https://api.example.com/v1" />
+                </label>
+
+                <label id="wsField" class="field" hidden>
+                  <span class="field-title">WebSocket 地址</span>
+                  <input id="profileWsUrl" type="url" spellcheck="false" autocomplete="off" placeholder="wss://…" />
+                </label>
+
+                <label id="resourceField" class="field" hidden>
+                  <span class="field-title">资源 ID</span>
+                  <input id="profileResourceId" type="text" spellcheck="false" autocomplete="off" placeholder="volc-seedasr.sauc.duration" />
+                </label>
+
+                <label id="localModelField" class="field" hidden>
+                  <span class="field-title">本地模型</span>
+                  <select id="profileLocalModel"></select>
+                  <span id="localModelNote" class="field-note"></span>
+                </label>
+
+                <div id="modelLanguageGrid" class="form-grid">
+                  <label id="modelField" class="field">
+                    <span class="field-title">模型名</span>
+                    <input id="profileModel" type="text" spellcheck="false" autocomplete="off" placeholder="whisper-1" />
+                  </label>
+                  <label id="languageField" class="field">
+                    <span class="field-title">语言</span>
+                    <select id="profileLanguage">
+                      <option value="auto">自动</option>
+                      <option value="zh">中文</option>
+                      <option value="en">英文</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label id="sampleRateField" class="field" hidden>
+                  <span class="field-title">采样率</span>
+                  <input id="profileSampleRate" type="number" min="8000" max="48000" step="1000" inputmode="numeric" placeholder="16000" />
+                  <span class="field-note">单位 Hz，默认 16000</span>
+                </label>
+
+                <p id="noConfigNote" class="info-note" hidden></p>
+              </div>
+
+              <p id="profileError" class="inline-message bad" role="status" hidden></p>
+              <p id="testResult" class="test-result" role="status" hidden></p>
+
+              <div class="form-actions">
+                <button id="testProfileBtn" class="button ghost small" type="button" hidden>测试连接</button>
+                <span class="form-spacer"></span>
+                <button id="cancelProfileBtn" class="button ghost" type="button">取消</button>
+                <button id="saveProfileBtn" class="button primary" type="submit">保存</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="block" aria-labelledby="modelsTitle">
+          <div class="block-head">
+            <h2 id="modelsTitle">本地模型</h2>
+            <span id="runtimeBadge" class="badge">运行时未安装</span>
+          </div>
+          <div id="runtimeNotice" class="runtime-notice" hidden>
+            <div>
+              <strong>首次使用本地模型需要安装识别运行时</strong>
+              <p>下载模型时会自动安装；也可以先手动安装。</p>
+            </div>
+            <button id="runtimeInstallBtn" class="button primary small" type="button">安装</button>
+          </div>
+          <p id="modelsError" class="inline-message bad" role="status" hidden></p>
+          <ul id="localModelList" class="local-model-list" aria-label="本地识别模型"></ul>
+          <p id="modelsHint" class="hint">模型下载后完全离线识别，不依赖本地服务。</p>
+        </section>
+
+        <section class="block" aria-labelledby="serviceTitle">
+          <div class="block-head">
+            <h2 id="serviceTitle">本地服务</h2>
+            <span id="serviceBadge" class="badge">未启动</span>
+          </div>
+          <dl class="kv">
+            <div><dt>状态</dt><dd id="svcState">—</dd></div>
+            <div><dt>端口</dt><dd id="svcPort" class="mono">—</dd></div>
+            <div><dt>PID</dt><dd id="svcPid" class="mono">—</dd></div>
+          </dl>
+          <div class="button-row">
+            <button id="startBtn" class="button ghost" type="button">启动服务</button>
+            <button id="stopBtn" class="button ghost" type="button">停止服务</button>
+          </div>
+          <p id="serviceHint" class="hint" role="status"></p>
+          <button id="logToggle" class="log-toggle" type="button" aria-expanded="false" aria-controls="logPanel">
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+            <span>运行日志</span>
+            <span id="logCount" class="log-count">0</span>
+          </button>
+          <div id="logPanel" class="log-panel" hidden>
+            <div id="logContent" class="log-content">正在读取…</div>
+          </div>
+        </section>
+
+        <p class="card-foot"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> 开始或停止录音</p>
+      </div>
+    </main>
+    <script type="module" src="./card.js"></script>
+  </body>
+</html>

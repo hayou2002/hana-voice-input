@@ -1,0 +1,24 @@
+{
+  "id": "doubao-ime",
+  "displayName": "语音输入",
+  "authType": "none",
+  "defaultBaseUrl": "http://127.0.0.1:41999",
+  "defaultApi": "volcengine-bigasr",
+  "description": "由「语音输入」扩展提供的本地识别服务：豆包输入法免费流式，以及你在卡片里添加的云端/本地模型方案。",
+  "capabilities": {
+    "media": {
+      "speechRecognition": {
+        "defaultModelId": "doubao-ime-asr",
+        "models": [
+          {
+            "id": "doubao-ime-asr",
+            "displayName": "豆包输入法（免费流式）",
+            "protocolId": "volcengine-bigasr-transcription",
+            "inputs": ["audio"],
+            "outputs": ["text"]
+          }
+        ]
+      }
+    }
+  }
+}
