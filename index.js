@@ -655,6 +655,26 @@ export default defineApp(async (sdk) => {
       );
     });
 
+    /*
+     * 补丁状态：把「当前这一版有没有打上」直接告诉卡片，
+     * 用户不用翻设置页或看日志才知道话筒为什么没了。
+     */
+    app.get("/patch", async (c) => {
+      const status = await readStatus(c.req.query("fresh") === "1");
+      return c.json({
+        ok: true,
+        patch: status?.patch || { patched: false, file: null },
+        state: status?.patchState || {},
+        stale: status?.patchStale || { needed: true, reason: "状态未知" },
+      });
+    });
+
+    app.post("/patch/repair", async (c) => {
+      return runExclusive(c, "修复补丁", () =>
+        runInstaller(sdk, hanaHome, "patch-if-stale", installLogFile),
+      );
+    });
+
     app.get("/service", async (c) => {
       return c.json(readServiceStatus());
     });
@@ -1026,7 +1046,30 @@ export default defineApp(async (sdk) => {
     await syncGatewayModels();
   }
 
+  /**
+   * Hana 升级后，旧补丁会被新构建覆盖，话筒与实时转写会一起消失。
+   *
+   * 这里只在「这一版确实没打上」时才重打：安装器会先做锚点检查，
+   * 锚点对不上就整体放弃并保留原文件，不会把界面改坏。
+   */
+  async function ensureRendererPatchOnStartup() {
+    try {
+      const result = await runInstaller(sdk, hanaHome, "patch-if-stale", installLogFile);
+      if (result?.ok === false && result?.error) {
+        appendLog(installLogFile, `[${stamp()}] [patch] 自动修复跳过：${result.error}`);
+      }
+    } catch (error) {
+      appendLog(
+        installLogFile,
+        `[${stamp()}] [patch] 自动修复异常：${error?.message || String(error)}`,
+      );
+    }
+  }
+
   void ensureServiceOnStartup();
+  setTimeout(() => {
+    void ensureRendererPatchOnStartup();
+  }, 2500).unref?.();
 
 
   await sdk.logger.info("voice-input settings loaded");

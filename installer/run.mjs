@@ -21,40 +21,115 @@ const providerSource = path.join(appDir, "provider-plugin");
 const providerTarget = path.join(hanaHome, "provider-plugins", "doubao-ime");
 const serviceSource = path.join(appDir, "service");
 const serviceTarget = path.join(hanaHome, "app-data", "voice-input", "service");
-const patcher = path.join(appDir, "installer", "patcher", "apply.mjs");
+/*
+ * 渲染层补丁只做「注入我们自己的脚本」。
+ *
+ * 旧做法是改写宿主的打包 JS（换变量名、插 React 逻辑），Hana 每次升级
+ * 都会重排 chunk、重命名压缩变量，补丁随即变成悬空引用，直接把输入框打白。
+ * 现在改成只往 index.html 加一行 `<script src="./hana-voice-input-mic.js">`，
+ * 麦克风按钮由脚本自己在 DOM 上挂载，宿主代码一行都不动。
+ */
+const patcher = path.join(appDir, "installer", "patcher", "install-script.mjs");
 
+/*
+ * 补丁状态 = 主聊天页里有没有我们那一行注入。
+ *
+ * 不再去看宿主 JS 里的标记：现在补丁根本不碰宿主代码，
+ * 唯一的事实来源就是 index.html 里的 `<script src="./hana-voice-input-mic.js">`
+ * 以及这个文件本身在不在。
+ */
 function readRendererStatus() {
   const root = path.join(hanaHome, "artifacts", "renderer");
   if (!fs.existsSync(root)) return { patched: false, file: null };
   const candidates = [];
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const assets = path.join(root, entry.name, "assets");
-    if (!fs.existsSync(assets)) continue;
-    const card = fs
-      .readdirSync(assets)
-      .filter((file) => /^CardShell-.*\.js$/.test(file))
-      .map((file) => path.join(assets, file))
-      .find((file) => fs.readFileSync(file, "utf8").includes("audio-recording-card"));
-    if (card) candidates.push({ card, mtime: fs.statSync(card).mtimeMs });
+    const dir = path.join(root, entry.name);
+    const page = path.join(dir, "index.html");
+    if (!fs.existsSync(page)) continue;
+    const html = fs.readFileSync(page, "utf8");
+    if (!/src="\.\/assets\/main-[^"]+\.js"/.test(html)) continue;
+    let mtime = 0;
+    try {
+      mtime = fs.statSync(dir).mtimeMs;
+    } catch {
+      continue;
+    }
+    candidates.push({ dir, page, html, mtime });
   }
   candidates.sort((left, right) => right.mtime - left.mtime);
   const latest = candidates[0];
   if (!latest) return { patched: false, file: null };
-  const source = fs.readFileSync(latest.card, "utf8");
-  const shortcutScript = path.join(
-    path.dirname(path.dirname(latest.card)),
-    "voice-input-enhance.js",
-  );
+  /* 只认本 App 自己的注入标记与脚本名，不碰朗读的注入。 */
+  const script = path.join(latest.dir, "hana-voice-input-mic.js");
   return {
     patched:
-      source.includes("__hnaOn") &&
-      source.includes("__hnaLive") &&
-      fs.existsSync(shortcutScript) &&
-      fs.readFileSync(shortcutScript, "utf8").includes("__hnaVoiceShortcut"),
-    file: latest.card,
-    shortcut: fs.existsSync(shortcutScript),
+      latest.html.includes("data-hana-voice-input-mic") && fs.existsSync(script),
+    file: latest.page,
+    dir: latest.dir,
+    shortcut: fs.existsSync(script),
   };
+}
+
+/**
+ * 渲染层补丁的版本指纹。
+ *
+ * Hana 每次升级都会换渲染器目录名、重新压缩入口包。补丁打在旧构建上
+ * 等于没打，所以把「目录名 + 入口包体积」记进状态文件；下次启动只要
+ * 指纹变了，就说明宿主换了一版，需要重新打补丁。
+ */
+function patchFingerprint(pageFile) {
+  try {
+    const version = path.basename(path.dirname(pageFile));
+    const size = fs.statSync(pageFile).size;
+    return `${version}:${size}`;
+  } catch {
+    return "";
+  }
+}
+
+const patchStateFile = path.join(hanaHome, "app-data", "voice-input", "renderer-patch.json");
+
+function readPatchState() {
+  try {
+    const value = JSON.parse(fs.readFileSync(patchStateFile, "utf8"));
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePatchState(patch) {
+  try {
+    fs.mkdirSync(path.dirname(patchStateFile), { recursive: true });
+    fs.writeFileSync(
+      patchStateFile,
+      `${JSON.stringify({ ...patch, at: new Date().toISOString() }, null, 2)}\n`,
+      "utf8",
+    );
+  } catch {
+    /* 状态写不进去不影响补丁本身 */
+  }
+}
+
+/**
+ * 判断当前渲染器上的补丁是否「还是这一版的」。
+ *
+ * 三种情况都算过期：
+ *   1. 状态文件里的指纹与当前构建不一致；
+ *   2. 关键标记缺失（被宿主升级覆盖掉了）；
+ *   3. 快捷脚本不见了。
+ */
+function patchNeedsRebuild() {
+  const status = readRendererStatus();
+  if (!status.patched || !status.file) return { needed: true, reason: "未安装或标记缺失" };
+  const current = patchFingerprint(status.file);
+  const saved = readPatchState();
+  if (!current) return { needed: true, reason: "读不到当前渲染器" };
+  if (saved.fingerprint && saved.fingerprint !== current) {
+    return { needed: true, reason: `Hana 已升级（${saved.fingerprint} → ${current}）` };
+  }
+  return { needed: false, reason: "已是最新" };
 }
 
 function log(message) {
@@ -67,6 +142,12 @@ function withPermission(script, scriptArgs = [], options = {}) {
     "--permission",
     `--allow-fs-read=${os.homedir()}`,
     `--allow-fs-read=${os.tmpdir()}`,
+    /*
+     * App 自己可能在 Hana 目录之外（例如开发目录 D:\…）。
+     * 补丁脚本要从这里读 speaker/anchors 模块，不给读权限会
+     * 在 import 阶段就 ERR_ACCESS_DENIED。
+     */
+    `--allow-fs-read=${appDir}`,
     `--allow-fs-write=${os.homedir()}`,
     `--allow-fs-write=${os.tmpdir()}`,
     ...(options.childProcess ? ["--allow-child-process"] : []),
@@ -228,23 +309,14 @@ function installServiceFiles() {
 }
 
 function patchRenderer() {
-  log("[..] 检查渲染层锚点");
-  const check = spawnSync(
-    process.execPath,
-    withPermission(patcher, ["--check"], { childProcess: true }),
-    {
-    cwd: appDir,
-    stdio: "inherit",
-    env: { ...process.env, HANA_HOME: hanaHome },
-    },
-  );
-  if (check.status !== 0) {
-    throw new Error("补丁检查失败：当前 Hana 版本需要适配锚点");
-  }
-  log("[..] 应用渲染层补丁");
+  log("[..] 注入输入框麦克风脚本");
   const apply = spawnSync(
     process.execPath,
-    withPermission(patcher, [], { childProcess: true }),
+    withPermission(
+      patcher,
+      ["--home", hanaHome, "--app", appDir],
+      { childProcess: false },
+    ),
     {
     cwd: appDir,
     stdio: "inherit",
@@ -252,8 +324,13 @@ function patchRenderer() {
     },
   );
   if (apply.status !== 0) {
-    throw new Error("补丁应用失败，已自动恢复备份");
+    throw new Error("注入麦克风脚本失败");
   }
+  const status = readRendererStatus();
+  writePatchState({
+    fingerprint: status.file ? patchFingerprint(status.file) : "",
+    patched: status.patched === true,
+  });
   log("[ok] 渲染层补丁完成，重启 Hana 后生效");
 }
 
@@ -355,10 +432,34 @@ if (mode === "status") {
       node: nodePath,
       provider: { installed: fs.existsSync(provider), file: provider },
       patch: readRendererStatus(),
+      patchState: readPatchState(),
+      patchStale: patchNeedsRebuild(),
       service,
       autostart,
     }),
   );
+  process.exit(0);
+}
+
+/*
+ * `--mode patch-if-stale`：只在这一版补丁确实过期时才重打。
+ *
+ * 这是 Hana 每次启动都会走的那条路：绝大多数时候什么都不做，
+ * 只有宿主升级、标记被覆盖、脚本丢失时才真正写文件。
+ */
+if (mode === "patch-if-stale") {
+  const stale = patchNeedsRebuild();
+  if (!stale.needed) {
+    log(`[skip] 渲染层补丁无需重建：${stale.reason}`);
+    process.exit(0);
+  }
+  log(`[..] 渲染层补丁需要重建：${stale.reason}`);
+  try {
+    patchRenderer();
+  } catch (error) {
+    console.error(`[error] ${error.message}`);
+    process.exit(1);
+  }
   process.exit(0);
 }
 

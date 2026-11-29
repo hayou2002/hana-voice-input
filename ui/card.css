@@ -300,6 +300,35 @@ h1 {
   opacity: 0.5;
 }
 
+/* 补丁行：左边状态说明，右边徽标 + 修复按钮，窄宽度时自动换行。 */
+.patch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 0 10px;
+  border-bottom: 1px dashed var(--vi-border);
+}
+
+.patch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 380px) {
+  .patch-row {
+    align-items: flex-start;
+  }
+
+  .patch-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 .switch-copy {
   display: flex;
   min-width: 0;

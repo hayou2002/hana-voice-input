@@ -79,6 +79,7 @@ import { hana } from "./assets/sdk.js";
     logsOpen: false,
     logsLoaded: false,
     status: null,
+    patch: null,
     busy: new Set(),
   };
 
@@ -364,6 +365,77 @@ import { hana } from "./assets/sdk.js";
       hint.textContent = "当前豆包方案需要本地服务，请先启动。";
     } else {
       hint.textContent = "豆包方案需要本地服务；云端和本地模型不依赖它。";
+    }
+  }
+
+  /* ── 渲染层补丁 ── */
+
+  const PATCH_TONE = {
+    installed: ["已安装", "ok"],
+    stale: ["需要修复", "warn"],
+    missing: ["未安装", "warn"],
+    restricted: ["无法核验", "warn"],
+    unavailable: ["不可用", "bad"],
+  };
+
+  function renderPatch() {
+    const info = state.patch;
+    const badge = $("patchBadge");
+    const hint = $("patchHint");
+    const apply = $("patchApplyBtn");
+    if (!info) {
+      if (badge) setBadge(badge, "检查中", "");
+      if (hint) hint.textContent = "正在检查…";
+      return;
+    }
+    const patched = info.patch?.patched === true;
+    const stale = info.stale?.needed === true;
+    const key = patched && !stale ? "installed" : patched ? "stale" : "missing";
+    const [label, tone] = PATCH_TONE[key];
+    if (badge) setBadge(badge, label, tone);
+    if (hint) {
+      hint.textContent = patched && !stale
+        ? "话筒和实时转写已经就位。"
+        : stale
+          ? info.stale?.reason || "Hana 更新后需要重新打补丁。"
+          : "补丁没打上，输入框不会出现话筒。";
+    }
+    if (apply) {
+      apply.disabled = state.busy.has("patch");
+      apply.textContent = patched && !stale ? "重新安装" : "修复";
+    }
+  }
+
+  async function loadPatch() {
+    try {
+      state.patch = await api("/patch?fresh=1");
+    } catch (error) {
+      state.patch = { patch: { patched: false }, stale: { needed: true, reason: error.message } };
+    }
+    renderPatch();
+  }
+
+  async function repairPatch() {
+    const button = $("patchApplyBtn");
+    state.busy.add("patch");
+    setBusy(button, true, "修复中…");
+    setHint("patchHint", "正在重新打补丁，完成后重开一次 Hana 窗口生效…");
+    try {
+      const result = await post("/patch/repair", {});
+      await loadPatch();
+      setHint(
+        "patchHint",
+        result?.ok === false
+          ? result.error || "修复失败，请查看运行日志。"
+          : "补丁已更新，重开一次 Hana 窗口后生效。",
+        result?.ok === false ? "bad" : "ok",
+      );
+    } catch (error) {
+      setHint("patchHint", error.message, "bad");
+    } finally {
+      state.busy.delete("patch");
+      setBusy(button, false);
+      renderPatch();
     }
   }
 
@@ -1724,6 +1796,7 @@ import { hana } from "./assets/sdk.js";
     const results = await Promise.allSettled([
       loadSettings(),
       loadStatus(),
+      loadPatch(),
       loadAsrConfig(),
       loadLocalModels(),
     ]);
@@ -1805,12 +1878,14 @@ import { hana } from "./assets/sdk.js";
 
     $("startBtn").addEventListener("click", () => serviceAction("start"));
     $("stopBtn").addEventListener("click", () => serviceAction("stop"));
+    $("patchApplyBtn").addEventListener("click", () => void repairPatch());
     $("logToggle").addEventListener("click", toggleLogs);
     $("refreshBtn").addEventListener("click", refreshAll);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
       refreshStatus();
+      void loadPatch();
       if (state.logsOpen) loadLogs();
       syncModelPolling();
     });
