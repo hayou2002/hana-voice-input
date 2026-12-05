@@ -2,7 +2,7 @@ $ErrorActionPreference = "SilentlyContinue"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $node = (Get-Command node.exe -ErrorAction SilentlyContinue).Source
 if (-not $node) {
-  $node = "C:\Users\Administrator\AppData\Local\pi-node\current\node-v22.23.4-win-x64\node.exe"
+  $node = $env:HANA_NODE_RUNTIME
 }
 $script = Join-Path $root "standalone.mjs"
 while ($true) {

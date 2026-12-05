@@ -172,7 +172,24 @@ function stamp() {
   )}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
+function isNodeRuntime(candidate) {
+  const name = path.basename(candidate || "").toLowerCase();
+  if (!name.startsWith("node")) return false;
+  if (name.includes("hana-server")) return false;
+  try {
+    return fs.existsSync(candidate);
+  } catch {
+    return false;
+  }
+}
+
 async function findNode(sdk) {
+  // Hana launches app hosts with its own managed Node runtime, so the
+  // current executable is the most portable source across platforms.
+  const runtime = (process.env.HANA_NODE_RUNTIME || "").trim();
+  if (runtime && isNodeRuntime(runtime)) return runtime;
+  if (isNodeRuntime(process.execPath)) return process.execPath;
+
   try {
     const info = await sdk.process?.resolveExecutable?.({
       candidates: ["node", "node.exe"],
