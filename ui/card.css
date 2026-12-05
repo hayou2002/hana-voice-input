@@ -81,7 +81,57 @@ html[data-card-sizing="viewport"] .card-scroll {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+}
+
+/* ── 滚动条：细、低存在感 ── */
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.card-scroll::-webkit-scrollbar,
+.log-content::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+.card-scroll::-webkit-scrollbar-track,
+.log-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+.card-scroll::-webkit-scrollbar-thumb,
+.log-content::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vi-muted) 26%, transparent);
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+.card-scroll::-webkit-scrollbar-thumb:hover,
+.log-content::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--vi-muted) 42%, transparent);
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button,
+.card-scroll::-webkit-scrollbar-button,
+.log-content::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+.card-scroll::-webkit-scrollbar-corner,
+.log-content::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* ── 顶部 ── */
@@ -1411,7 +1461,6 @@ select {
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
 }
 
 .card-foot {
