@@ -33,6 +33,8 @@ for (const dir of dirs) {
     console.log(`  ctrl+shift+m: ${src.includes('!== "m"')}`);
     console.log(`  streaming ws: ${src.includes('"/stream"')}`);
     console.log(`  pcm16 push: ${src.includes("Int16Array")}`);
+    console.log(`  smart patch runtime: ${src.includes("HanaSmartPatch")}`);
+    console.log(`  status diagnostics: ${src.includes("__hanaVoiceMic")}`);
   } else {
     console.log("  mic script missing");
   }

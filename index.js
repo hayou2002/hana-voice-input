@@ -566,7 +566,6 @@ export default defineApp(async (sdk) => {
         patch[key] = value;
         changed.push(label);
       };
-      if (typeof body.enabled === "boolean") assign("enabled", body.enabled, "启用原生话筒");
       if (typeof body.streaming === "boolean") {
         assign("streaming", body.streaming, "边说边显示");
       }

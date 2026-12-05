@@ -43,82 +43,79 @@
             <span id="saveBadge" class="badge">已同步</span>
           </div>
 
-          <div class="switch-row">
-            <div class="switch-copy">
-              <span class="row-title">启用原生话筒</span>
-              <span class="row-note">关闭后输入框不再显示话筒</span>
-            </div>
-            <label class="switch">
-              <input id="enabled" type="checkbox" role="switch" aria-label="启用原生话筒" />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-
-          <div class="switch-row" id="streamingRow">
-            <div class="switch-copy">
-              <span class="row-title">边说边显示</span>
-              <span class="row-note">录音时把临时结果实时写进输入框</span>
-            </div>
-            <label class="switch">
-              <input id="streaming" type="checkbox" role="switch" aria-label="边说边显示" />
-              <span class="switch-track"><span class="switch-thumb"></span></span>
-            </label>
-          </div>
-
           <div class="field">
             <div class="field-head">
-              <span class="field-title" id="buttonModeLabel">按钮模式</span>
-              <span class="field-note">输入框右侧怎么排布</span>
+              <span class="field-title" id="buttonModeLabel">语音按钮</span>
+              <span class="field-note">选择使用哪套识别</span>
             </div>
             <div class="segmented" role="radiogroup" aria-labelledby="buttonModeLabel">
               <label>
                 <input type="radio" name="buttonMode" value="split" />
-                <span>常驻话筒 + 发送</span>
+                <span>本应用按钮</span>
               </label>
               <label>
                 <input type="radio" name="buttonMode" value="native" />
-                <span>原生单按钮</span>
+                <span>Hana 原生按钮</span>
               </label>
+            </div>
+            <p id="buttonModeHint" class="mode-help"></p>
+          </div>
+
+          <div id="appSettingsGroup">
+            <div class="switch-row" id="streamingRow">
+              <div class="switch-copy">
+                <span class="row-title">边说边写</span>
+                <span class="row-note">识别中把临时结果实时写进输入框</span>
+              </div>
+              <label class="switch">
+                <input id="streaming" type="checkbox" role="switch" aria-label="边说边写" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <span class="field-title" id="insertModeLabel">文字插入位置</span>
+                <span class="field-note">识别结果写到草稿的哪里</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="insertModeLabel">
+                <label>
+                  <input type="radio" name="insertMode" value="cursor" />
+                  <span>光标处</span>
+                </label>
+                <label>
+                  <input type="radio" name="insertMode" value="append" />
+                  <span>草稿末尾</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <span class="field-title" id="languageLabel">识别语言</span>
+                <span class="field-note">自动识别适合中英混说</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="languageLabel">
+                <label>
+                  <input type="radio" name="language" value="auto" />
+                  <span>自动</span>
+                </label>
+                <label>
+                  <input type="radio" name="language" value="zh" />
+                  <span>中文</span>
+                </label>
+                <label>
+                  <input type="radio" name="language" value="en" />
+                  <span>英文</span>
+                </label>
+              </div>
             </div>
           </div>
 
-          <div class="field">
-            <div class="field-head">
-              <span class="field-title" id="insertModeLabel">文字插入位置</span>
-              <span class="field-note">识别结果写到草稿的哪里</span>
-            </div>
-            <div class="segmented" role="radiogroup" aria-labelledby="insertModeLabel">
-              <label>
-                <input type="radio" name="insertMode" value="cursor" />
-                <span>光标处</span>
-              </label>
-              <label>
-                <input type="radio" name="insertMode" value="append" />
-                <span>草稿末尾</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="field">
-            <div class="field-head">
-              <span class="field-title" id="languageLabel">识别语言</span>
-              <span class="field-note">自动识别适合中英混说</span>
-            </div>
-            <div class="segmented" role="radiogroup" aria-labelledby="languageLabel">
-              <label>
-                <input type="radio" name="language" value="auto" />
-                <span>自动</span>
-              </label>
-              <label>
-                <input type="radio" name="language" value="zh" />
-                <span>中文</span>
-              </label>
-              <label>
-                <input type="radio" name="language" value="en" />
-                <span>英文</span>
-              </label>
-            </div>
-          </div>
+          <aside id="nativeSettingsNote" class="mode-note" hidden>
+            <strong>Hana 原生按钮由宿主控制</strong>
+            <span>识别模型请在 Hana 设置 → 多媒体 → 语音识别中选择；本卡片的方案和写入设置不会影响它。</span>
+          </aside>
 
           <div class="apply-bar">
             <button id="applyBtn" class="button primary" type="button" disabled>应用设置</button>
@@ -135,11 +132,14 @@
               <button id="addProfileBtn" class="button primary small" type="button">添加方案</button>
             </div>
           </div>
+          <p class="section-note">
+            本区域的方案只影响“本应用按钮”；Hana 原生按钮请使用 Hana 自己的语音识别设置。
+          </p>
 
           <div class="switch-row compact">
             <div class="switch-copy">
               <span class="row-title">启用语音识别</span>
-              <span class="row-note">总开关；关闭后所有方案都不可用</span>
+              <span class="row-note">本应用按钮总开关；关闭后本应用的方案都不可用</span>
             </div>
             <label class="switch">
               <input id="asrEnabled" type="checkbox" role="switch" aria-label="启用语音识别" />

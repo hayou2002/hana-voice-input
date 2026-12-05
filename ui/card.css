@@ -448,6 +448,32 @@ h1 {
   text-align: right;
 }
 
+.mode-help {
+  margin: 7px 0 0;
+  color: var(--vi-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mode-note {
+  display: grid;
+  gap: 3px;
+  margin-top: 11px;
+  padding: 9px 10px;
+  border: 1px solid var(--vi-border);
+  border-radius: 8px;
+  color: var(--vi-muted);
+  background: var(--vi-softer);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.mode-note strong {
+  color: var(--vi-text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
 .segmented {
   display: grid;
   grid-auto-columns: 1fr;
@@ -651,6 +677,16 @@ h1 {
   margin-bottom: 10px;
   padding: 2px 0 10px;
   border-bottom: 1px dashed var(--vi-border);
+}
+
+.section-note {
+  margin: -2px 0 10px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  color: var(--vi-muted);
+  background: var(--vi-soft);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .inline-message {

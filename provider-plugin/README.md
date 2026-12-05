@@ -4,8 +4,10 @@
 `设置 → 多媒体 → 语音识别` 里的一个可选模型：
 
 - Provider：`豆包输入法（免费 ASR）`
-- 模型：`豆包输入法 ASR（免费）`
-- 协议：复用 Hana 内置的 `volcengine-bigasr-transcription` 适配器
+- 模型：`豆包输入法（免费）`
+- 流式模型：`豆包输入法（免费流式）`
+- 协议：批量走 Hana 内置的 `volcengine-bigasr-transcription`，流式走
+  `openai-realtime-transcription`，由本地服务把两种协议都接到豆包输入法
 - 认证：无（`authType: none`）
 
 实际识别由 `voice-input` 扩展内置的本地服务完成。该服务复用豆包输入法客户端的

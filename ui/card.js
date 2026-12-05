@@ -195,7 +195,6 @@ import { hana } from "./assets/sdk.js";
 
   function readSettingsForm() {
     return {
-      enabled: $("enabled").checked,
       streaming: $("streaming").checked,
       buttonMode: pick("buttonMode") || "split",
       insertMode: pick("insertMode") || "cursor",
@@ -205,7 +204,6 @@ import { hana } from "./assets/sdk.js";
 
   function settingsToForm(settings) {
     return {
-      enabled: settings?.enabled !== false,
       streaming: settings?.streaming !== false,
       buttonMode: settings?.buttonMode === "native" ? "native" : "split",
       insertMode: settings?.insertMode === "append" ? "append" : "cursor",
@@ -218,10 +216,13 @@ import { hana } from "./assets/sdk.js";
       JSON.stringify(readSettingsForm()) !== state.settingsSnapshot;
   }
 
-  function syncStreamingState() {
-    const enabled = $("enabled").checked;
-    $("streamingRow").classList.toggle("is-disabled", !enabled);
-    $("streaming").disabled = !enabled;
+  function syncModeState() {
+    const native = pick("buttonMode") === "native";
+    $("appSettingsGroup").hidden = native;
+    $("nativeSettingsNote").hidden = !native;
+    $("buttonModeHint").textContent = native
+      ? "Hana 原生按钮跟随宿主当前语音识别模型；是否流式取决于宿主设置。"
+      : "使用本应用的识别方案，豆包免费流式；边说边写进输入框，不自动发送。";
   }
 
   function syncSettingsDirty() {
@@ -237,13 +238,12 @@ import { hana } from "./assets/sdk.js";
   function fillSettings(settings) {
     state.settings = settings;
     const form = settingsToForm(settings);
-    $("enabled").checked = form.enabled;
     $("streaming").checked = form.streaming;
     check("buttonMode", form.buttonMode);
     check("insertMode", form.insertMode);
     check("language", form.language);
     state.settingsSnapshot = JSON.stringify(form);
-    syncStreamingState();
+    syncModeState();
     syncSettingsDirty();
     renderService();
     renderSummary();
@@ -254,6 +254,7 @@ import { hana } from "./assets/sdk.js";
     if (settingsDirty()) {
       state.settings = settings;
       state.settingsSnapshot = JSON.stringify(settingsToForm(settings));
+      syncModeState();
       syncSettingsDirty();
       return;
     }
@@ -1811,15 +1812,17 @@ import { hana } from "./assets/sdk.js";
   }
 
   function bindEvents() {
-    $("enabled").addEventListener("change", () => {
-      syncStreamingState();
-      syncSettingsDirty();
-    });
     $("streaming").addEventListener("change", syncSettingsDirty);
     document
-      .querySelectorAll(
-        'input[name="buttonMode"], input[name="insertMode"], input[name="language"]',
-      )
+      .querySelectorAll('input[name="buttonMode"]')
+      .forEach((input) =>
+        input.addEventListener("change", () => {
+          syncModeState();
+          syncSettingsDirty();
+        }),
+      );
+    document
+      .querySelectorAll('input[name="insertMode"], input[name="language"]')
       .forEach((input) => input.addEventListener("change", syncSettingsDirty));
 
     $("applyBtn").addEventListener("click", applySettings);

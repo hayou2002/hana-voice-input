@@ -10,6 +10,9 @@ Hana v2 扩展应用：只负责语音转文字，不含语音朗读或语音合
 ## 功能
 
 - **豆包输入法**：免费流式识别，边说边出字（本地服务 41999，WebSocket `/stream`）。
+- **Hana 原生流式模型**：Provider 里额外提供 `豆包输入法（免费流式）`，
+  `protocolId` 为 `openai-realtime-transcription`；可在 Hana 的
+  「流式语音识别」列表里选择。
 - **云端方案**：OpenAI Whisper / GPT-4o Transcribe / Realtime、DeepSeek、Groq、Mistral、
   ElevenLabs、DashScope、Qwen Audio、火山引擎、MiMo、Step，各走各的协议。
 - **本地模型**：Paraformer 中文小模型、SenseVoice int8 多语、Zipformer 中英 Mobile，
@@ -43,15 +46,32 @@ manifest.json     capabilities、contributes（卡片、供应商）
 voice/            识别方案目录、配置存储、协议适配器、本地模型运行时
 service/          本地 ASR 服务（豆包流式 + OpenAI 兼容网关）
 installer/        Provider / 服务 / 自启动 / 渲染层补丁
+  src/             补丁业务脚本（由 scripts/build-patch.mjs 合成）
 ui/               管理卡片
 patch/            共用的 hana-patch 组件副本
+scripts/           补丁构建脚本
 ```
 
 ## 宿主补丁
 
-只做一件事：往 Hana 聊天页 `</body>` 前注入一行自己的脚本，话筒按钮由脚本在 DOM 上挂载，
-**不改宿主打包代码**。定位逻辑在共用组件 `tools/hana-patch`，按锚点识别页面、不写死路径，
-Hana 升级换渲染器目录后重新执行即可。
+只做一件事：往 Hana 聊天页 `</body>` 前注入一行自己的脚本，话筒按钮由
+`HanaSmartPatch` 在 DOM 上挂载，**不改宿主打包代码**。定位逻辑在共用组件
+`patch/hana-patch.mjs`，按锚点识别页面、不写死路径；Hana 升级换渲染器目录后
+重新执行即可。
+
+补丁运行时只控制按钮可见性与角色隐藏，录音、计时、转写和写入输入框仍在
+`installer/src/voice-mic-app.js`。录音计时只在按钮状态变化时重绘，不会被
+2 秒兜底刷新打回 `0:00`。
+
+修改补丁业务脚本后，在仓库根目录运行：
+
+```bash
+node scripts/build-patch.mjs
+node scripts/build-patch.mjs --check
+```
+
+脚本会从工作区 `toast/HANA` 读取 `smart-patch.js`；独立 clone 时用
+`--toolkit <dir>` 或 `HANA_TOOLKIT` 指向 hana-toolkit。
 
 ## 兼容
 

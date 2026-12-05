@@ -6,7 +6,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import OpusScript from "opusscript";
 
 const APP_KEY = "OrnqKvSSrs";
-const SERVICE_VERSION = "0.3.0";
+const SERVICE_VERSION = "0.3.1";
 const DEFAULT_PORT = 41999;
 const LOCAL_HOST = "127.0.0.1";
 const SAMPLE_RATE = 16000;
@@ -845,6 +845,171 @@ class LiveTranscription {
   }
 }
 
+/**
+ * 把 Hana 的 OpenAI Realtime transcription WebSocket 协议接到豆包流式会话。
+ *
+ * Hana 的 openai-realtime-transcription 适配器固定送 24kHz PCM，这里做
+ * 有状态线性重采样到豆包需要的 16kHz，再把豆包的累计 partial 转成
+ * OpenAI 的 delta 事件。
+ */
+class Pcm24To16Resampler {
+  constructor() {
+    this.pending = new Float32Array(0);
+    this.position = 0;
+    this.ratio = 24000 / SAMPLE_RATE;
+  }
+
+  push(buffer) {
+    const count = Math.floor(buffer.length / 2);
+    if (!count) return new Int16Array(0);
+    const incoming = new Float32Array(count);
+    for (let index = 0; index < count; index += 1) {
+      incoming[index] = buffer.readInt16LE(index * 2) / 32768;
+    }
+    const data = new Float32Array(this.pending.length + incoming.length);
+    data.set(this.pending);
+    data.set(incoming, this.pending.length);
+    return this.resample(data);
+  }
+
+  flush() {
+    return this.resample(this.pending, true);
+  }
+
+  resample(data, flush = false) {
+    const output = [];
+    let position = this.position;
+    const limit = flush ? data.length - 1 : data.length - 2;
+    while (position <= limit) {
+      const left = Math.floor(position);
+      const right = Math.min(data.length - 1, left + 1);
+      const value = data[left] + (data[right] - data[left]) * (position - left);
+      output.push(Math.max(-32768, Math.min(32767, Math.round(value * 32767))));
+      position += this.ratio;
+    }
+    const consumed = Math.max(0, Math.min(data.length, Math.floor(position)));
+    this.pending = data.slice(consumed);
+    this.position = Math.max(0, position - consumed);
+    return new Int16Array(output);
+  }
+}
+
+class RealtimeTranscription {
+  constructor({ service, socket, language, sampleRate }) {
+    this.service = service;
+    this.socket = socket;
+    this.language = language || "";
+    this.sampleRate = sampleRate || 24000;
+    this.resampler = new Pcm24To16Resampler();
+    this.session = null;
+    this.startPromise = null;
+    this.pcmBuffer = Buffer.alloc(0);
+    this.lastPartial = "";
+    this.closed = false;
+    this.finalSent = false;
+  }
+
+  start() {
+    if (this.startPromise) return this.startPromise;
+    this.startPromise = (async () => {
+      const credentials = await this.service.credentials.ensure();
+      this.session = new DoubaoSession({
+        credentials,
+        language: this.language,
+        logger: this.service.logger,
+        onPartial: (text) => this.partial(text),
+      });
+      await this.session.open();
+      this.service.logger.info("realtime ASR session started");
+    })().catch((error) => {
+      this.service.logger.error(`realtime ASR failed to start: ${error.message}`);
+      this.send({ type: "error", error: { message: error.message } });
+      this.close();
+      throw error;
+    });
+    return this.startPromise;
+  }
+
+  partial(text) {
+    const next = String(text || "");
+    if (!next || next === this.lastPartial) return;
+    if (!next.startsWith(this.lastPartial)) return;
+    const delta = next.slice(this.lastPartial.length);
+    this.lastPartial = next;
+    if (!delta) return;
+    this.send({
+      type: "conversation.item.input_audio_transcription.delta",
+      delta,
+    });
+  }
+
+  pushBase64(encoded) {
+    if (this.closed || typeof encoded !== "string" || !encoded) return;
+    const samples = this.resampler.push(Buffer.from(encoded, "base64"));
+    this.pushPcm(samples);
+  }
+
+  pushPcm(samples) {
+    if (!samples?.length) return;
+    this.pcmBuffer = Buffer.concat([
+      this.pcmBuffer,
+      Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength),
+    ]);
+    while (this.pcmBuffer.length >= FRAME_BYTES) {
+      const frame = this.pcmBuffer.subarray(0, FRAME_BYTES);
+      this.pcmBuffer = this.pcmBuffer.subarray(FRAME_BYTES);
+      const frameSamples = new Int16Array(FRAME_SAMPLES);
+      for (let index = 0; index < FRAME_SAMPLES; index += 1) {
+        frameSamples[index] = frame.readInt16LE(index * 2);
+      }
+      this.session?.pushPcm(frameSamples);
+    }
+  }
+
+  async commit() {
+    if (this.finalSent) return;
+    this.finalSent = true;
+    try {
+      await this.start();
+      const tail = this.resampler.flush();
+      this.pushPcm(tail);
+      if (this.pcmBuffer.length > 0) {
+        const padded = Buffer.alloc(FRAME_BYTES);
+        this.pcmBuffer.copy(padded);
+        const samples = new Int16Array(FRAME_SAMPLES);
+        for (let index = 0; index < FRAME_SAMPLES; index += 1) {
+          samples[index] = padded.readInt16LE(index * 2);
+        }
+        this.session?.pushPcm(samples);
+        this.pcmBuffer = Buffer.alloc(0);
+      }
+      const transcript = this.session ? await this.session.finish() : "";
+      this.send({
+        type: "conversation.item.input_audio_transcription.completed",
+        transcript: transcript || "",
+      });
+      this.service.logger.info(`realtime ASR finished (${transcript.length} chars)`);
+    } catch (error) {
+      if (!this.closed) {
+        this.send({ type: "error", error: { message: error.message } });
+      }
+    } finally {
+      this.close();
+    }
+  }
+
+  send(payload) {
+    if (this.socket.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify(payload));
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.session?.close();
+  }
+}
+
 export class DoubaoService {
   constructor({ dataDir, port = DEFAULT_PORT, logger = null }) {
     if (!dataDir) throw new Error("DoubaoService requires dataDir");
@@ -869,6 +1034,12 @@ export class DoubaoService {
     this.wss = new WebSocketServer({ noServer: true });
     this.server.on("upgrade", (req, socket, head) => {
       const url = new URL(req.url || "/", this.address);
+      if (url.pathname === "/v1/realtime") {
+        this.wss.handleUpgrade(req, socket, head, (ws) =>
+          this.handleRealtime(ws, url),
+        );
+        return;
+      }
       if (url.pathname !== "/stream") {
         socket.destroy();
         return;
@@ -1194,7 +1365,7 @@ export class DoubaoService {
       existing = [];
     }
 
-    const keep = new Set(["doubao-ime-asr"]);
+    const keep = new Set(["doubao-ime-asr", "doubao-ime-streaming"]);
     const errors = [];
     for (const profile of profiles) {
       keep.add(profile.id);
@@ -1296,6 +1467,56 @@ export class DoubaoService {
     });
     ws.on("error", (error) => this.logger.warn(`stream socket error: ${error.message}`));
     ws.send(JSON.stringify({ type: "ready", version: SERVICE_VERSION }));
+  }
+
+  handleRealtime(ws, url) {
+    const realtime = new RealtimeTranscription({
+      service: this,
+      socket: ws,
+      language: url.searchParams.get("language") || "",
+      sampleRate: 24000,
+    });
+    this.activeLives.add(realtime);
+
+    ws.on("message", async (data, isBinary) => {
+      if (isBinary) return;
+      const message = safeJsonParse(Buffer.from(data).toString("utf8"));
+      if (!message || typeof message !== "object") return;
+      if (message.type === "session.update") {
+        const language = message?.session?.audio?.input?.transcription?.language;
+        if (typeof language === "string") realtime.language = language;
+        ws.send(JSON.stringify({ type: "session.updated", session: message.session }));
+        void realtime.start().catch(() => {});
+        return;
+      }
+      if (message.type === "input_audio_buffer.append") {
+        realtime.pushBase64(message.audio);
+        return;
+      }
+      if (message.type === "input_audio_buffer.commit") {
+        await realtime.commit();
+        return;
+      }
+      if (
+        message.type === "input_audio_buffer.clear" ||
+        message.type === "session.close"
+      ) {
+        realtime.close();
+      }
+    });
+    ws.on("close", () => {
+      this.activeLives.delete(realtime);
+      realtime.close();
+    });
+    ws.on("error", (error) =>
+      this.logger.warn(`realtime socket error: ${error.message}`),
+    );
+    ws.send(
+      JSON.stringify({
+        type: "session.created",
+        session: { type: "transcription" },
+      }),
+    );
   }
 
   async transcribeAudio(audioBuffer, { language = "" } = {}) {

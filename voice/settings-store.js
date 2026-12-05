@@ -7,7 +7,6 @@
 const STORAGE_KEY = "input-settings-v1";
 
 const DEFAULTS = {
-  enabled: true,
   streaming: true,
   buttonMode: "split",
   insertMode: "cursor",
@@ -17,7 +16,6 @@ const DEFAULTS = {
 export function normalizeSettings(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
   return {
-    enabled: input.enabled !== false,
     streaming: input.streaming !== false,
     buttonMode: input.buttonMode === "native" ? "native" : "split",
     insertMode: input.insertMode === "append" ? "append" : "cursor",
@@ -35,7 +33,6 @@ export async function saveSettings(sdk, patch) {
   const input = patch && typeof patch === "object" ? patch : {};
   const next = normalizeSettings(current);
 
-  if (typeof input.enabled === "boolean") next.enabled = input.enabled;
   if (typeof input.streaming === "boolean") next.streaming = input.streaming;
   if (["split", "native"].includes(input.buttonMode)) next.buttonMode = input.buttonMode;
   if (["cursor", "append"].includes(input.insertMode)) next.insertMode = input.insertMode;

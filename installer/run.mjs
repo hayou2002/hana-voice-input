@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -90,6 +91,18 @@ function patchFingerprint(pageFile) {
 
 const patchStateFile = path.join(hanaHome, "app-data", "voice-input", "renderer-patch.json");
 
+function patchScriptFingerprint() {
+  try {
+    return crypto
+      .createHash("sha256")
+      .update(fs.readFileSync(path.join(appDir, "installer", "assets", "voice-mic.js")))
+      .digest("hex")
+      .slice(0, 12);
+  } catch {
+    return "";
+  }
+}
+
 function readPatchState() {
   try {
     const value = JSON.parse(fs.readFileSync(patchStateFile, "utf8"));
@@ -128,6 +141,10 @@ function patchNeedsRebuild() {
   if (!current) return { needed: true, reason: "读不到当前渲染器" };
   if (saved.fingerprint && saved.fingerprint !== current) {
     return { needed: true, reason: `Hana 已升级（${saved.fingerprint} → ${current}）` };
+  }
+  const script = patchScriptFingerprint();
+  if (saved.script && script && saved.script !== script) {
+    return { needed: true, reason: `补丁脚本已更新（${saved.script} → ${script}）` };
   }
   return { needed: false, reason: "已是最新" };
 }
@@ -329,6 +346,7 @@ function patchRenderer() {
   const status = readRendererStatus();
   writePatchState({
     fingerprint: status.file ? patchFingerprint(status.file) : "",
+    script: patchScriptFingerprint(),
     patched: status.patched === true,
   });
   log("[ok] 渲染层补丁完成，重启 Hana 后生效");

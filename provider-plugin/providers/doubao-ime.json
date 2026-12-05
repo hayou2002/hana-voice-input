@@ -12,8 +12,15 @@
         "models": [
           {
             "id": "doubao-ime-asr",
-            "displayName": "豆包输入法（免费流式）",
+            "displayName": "豆包输入法（免费）",
             "protocolId": "volcengine-bigasr-transcription",
+            "inputs": ["audio"],
+            "outputs": ["text"]
+          },
+          {
+            "id": "doubao-ime-streaming",
+            "displayName": "豆包输入法（免费流式）",
+            "protocolId": "openai-realtime-transcription",
             "inputs": ["audio"],
             "outputs": ["text"]
           }
