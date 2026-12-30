@@ -1,84 +1,35 @@
-# 语音输入 · Hana v2 App
+![橘猫对着麦克风说话，蓝色打字机印出文字](hero.webp)
 
-![语音输入](assets/readme/hero.svg)
+# 语音输入
 
-Hana v2 扩展应用：只负责语音转文字，不含语音朗读或语音合成。
+在 Hana 里点麦克风，说话时就能看到文字。停下来后可以继续编辑，确认后再发送。也可以在语音通话中使用识别，或转写已有的 PCM16 WAV 文件。
 
-它复用 Hana 主聊天和 `Alt+Space` 快速聊天的原生话筒位置，把识别结果写入当前输入框，不自动发送。
-管理界面是一张独立卡片，默认钉在画布上，不占用 Hana 设置页。
+## 第一次使用
 
-## 功能
+1. 使用 Hana 1.6.83-beta 或更高版本，在扩展商店安装「语音输入」，或从 [GitHub Releases](https://github.com/hayou2002/hana-voice-input/releases/latest) 下载以 app-voice-input 开头的 ZIP 并在 Hana 中导入。
+2. 打开扩展卡片，展开「语音与隐私」，阅读说明后自行决定是否同意联网识别。
+3. 检查代理设置。默认使用本机 7890 端口。如果没有运行 HTTP 代理，请清空端口并保存，改用直连。
+4. 在 Hana 语音识别设置里选择「语音输入 · 豆包输入法（非官方）」下的流式听写模型。首次加载可能需要等待本地服务预热。
 
-- **豆包输入法**：免费流式识别，边说边出字（本地服务 41999，WebSocket `/stream`）。
-- **Hana 原生流式模型**：Provider 里额外提供 `豆包输入法（免费流式）`，
-  `protocolId` 为 `openai-realtime-transcription`；可在 Hana 的
-  「流式语音识别」列表里选择。
-- **云端方案**：OpenAI Whisper / GPT-4o Transcribe / Realtime、DeepSeek、Groq、Mistral、
-  ElevenLabs、DashScope、Qwen Audio、火山引擎、MiMo、Step，各走各的协议。
-- **本地模型**：Paraformer 中文小模型、SenseVoice int8 多语、Zipformer 中英 Mobile，
-  从 sherpa-onnx 官方 Release 下载，识别在独立子进程里跑。
-- **快捷键**：主聊天或快速聊天内 `Ctrl+Shift+M` 开始/停止录音。
+## 从旧版升级
 
-## 工作方式
+0.1.6 改用 Hana 原生麦克风与模型列表，不再提供旧版多供应商、本地离线模型或自定义录音快捷键。更新前请备份旧设置。若列表仍有旧的「语音输入」供应商，请先切换到新版模型，再从 Hana 设置移除旧项。新版不会自动改写宿主文件或删除旧配置。
 
-```
-Hana 话筒
-  ├─ 豆包方案 → 本地服务 41999 的 /stream（边说边显示）
-  └─ 其他方案 → 本地服务 41999 的 /audio/transcriptions
-                  └─ 转交 App 的 /asr/host-transcribe
-                       └─ 按方案协议调用云端或本地模型
-```
+## 语音与隐私
 
-Hana 的识别供应商「语音输入」下会出现内置豆包模型，以及你添加的每个方案（方案名即模型名）。
+本扩展使用豆包输入法非官方接口，与字节跳动及豆包输入法没有官方合作关系。识别需要联网，接口可能变更或停止服务。请确认使用场景符合相关服务条款，并避免发送敏感录音。
 
-## 安装
+- 同意后，设备注册信息会发往 `log.snssdk.com` 或备用入口 `log-klink.zijieapi.com`，识别音频通过 WebSocket 发送到 `frontier-audio-ime-ws.doubao.com`。
+- 识别服务由 Hana 托管，随已授权的扩展加载而预热。预热只进行本机自检，不开麦、不上传音频。撤回同意后停止服务并中止识别。
+- 发布包申请 app/media.provide 注册语音识别模型，app/runtime.execute 与 app/runtime.native 用于启动本机 Node 服务，app/runtime.network 用于联网识别。无需另装 Node。服务使用随机回环端口，检查 Host、Origin 和随机授权凭据。网络请求由受管进程发出，清单中的 allowedHosts 不代表进程级网络隔离。
+- 设备凭据保存在扩展数据目录，可能复用该目录下旧版 service 的设备凭据。
 
-把本仓库打包成 Hana App zip 后安装，或直接放入 `<HANA_HOME>/apps/voice-input`。
-Release 里的 `voice-input-<版本>.zip` 就是可直接导入的安装包。
+## 文件格式与依赖
 
-安装后打开卡片 → 添加方案 → 需要时下载本地模型；安装器会写入 Provider 并注入话筒脚本，重启 Hana 生效。
+接受 8–96 kHz、单声道或双声道的 16 位 PCM WAV。长音频优先在较安静处切段，每段最长 45 秒，按原顺序合并文字。
 
-## 结构
+第三方依赖 ws、opusscript 和 libopus 的许可证随 vendor 分发。SDK 声明见 sdk/THIRD_PARTY_NOTICES.txt。
 
-```
-index.js          App 路由、安装与状态、识别任务队列
-manifest.json     capabilities、contributes（卡片、供应商）
-voice/            识别方案目录、配置存储、协议适配器、本地模型运行时
-service/          本地 ASR 服务（豆包流式 + OpenAI 兼容网关）
-installer/        Provider / 服务 / 自启动 / 渲染层补丁
-  src/             补丁业务脚本（由 scripts/build-patch.mjs 合成）
-ui/               管理卡片
-patch/            共用的 hana-patch 组件副本
-scripts/           补丁构建脚本
-```
+## 开发与验证
 
-## 宿主补丁
-
-只做一件事：往 Hana 聊天页 `</body>` 前注入一行自己的脚本，话筒按钮由
-`HanaSmartPatch` 在 DOM 上挂载，**不改宿主打包代码**。定位逻辑在共用组件
-`patch/hana-patch.mjs`，按锚点识别页面、不写死路径；Hana 升级换渲染器目录后
-重新执行即可。
-
-补丁运行时只控制按钮可见性与角色隐藏，录音、计时、转写和写入输入框仍在
-`installer/src/voice-mic-app.js`。录音计时只在按钮状态变化时重绘，不会被
-2 秒兜底刷新打回 `0:00`。
-
-修改补丁业务脚本后，在仓库根目录运行：
-
-```bash
-node scripts/build-patch.mjs
-node scripts/build-patch.mjs --check
-```
-
-脚本会从工作区 `toast/HANA` 读取 `smart-patch.js`；独立 clone 时用
-`--toolkit <dir>` 或 `HANA_TOOLKIT` 指向 hana-toolkit。
-
-## 兼容
-
-- Hana `1.5.118-beta` 起，已在 `1.6.2-beta` 实测。
-- 与语音朗读完全独立：不同仓库、不同注入标记、不共用本地服务与端口。
-
-## 说明
-
-- 识别结果默认插入当前光标，可在卡片里改成插入草稿末尾。
-- 云端协议需要自备 API Key，密钥只保存在本机 App 存储里，读给界面时只返回「已保存」。
+扩展源码位于 `voice-input/`。在仓库根目录运行 `node --test *.test.mjs`，使用 Hana App Creator 的 `pack_app.mjs` 打包 `voice-input/`，发布者为 `hayou2002`。测试覆盖流式回改、音频切段、本机鉴权和服务生命周期。真实通话与长文件转写仍需在目标设备上验证。

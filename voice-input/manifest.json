@@ -1,0 +1,13 @@
+{
+ "manifestVersion":2,"id":"voice-input","version":"0.1.6","name":"语音输入","entry":"index.js","icon":"ui/icon.png","minAppVersion":"1.6.83-beta",
+ "description":"通过豆包输入法非官方服务提供实时听写、通话识别和 WAV 文件转写。",
+ "capabilities":["app/media.provide","app/runtime.execute","app/runtime.native","app/runtime.network"],
+ "network":{"allowedHosts":["log-klink.zijieapi.com","log.snssdk.com","frontier-audio-ime-ws.doubao.com"],"methods":["GET","POST"]},
+ "contributes":{
+  "cards":[{"id":"manager","title":"语音输入","route":"/card.html","face":{"image":"assets/cover.webp"},"cardForm":"framed","detached":{"route":"/card.html"},"detachedDefaultSize":{"width":400,"height":720}}],
+  "providers":[{"id":"voice-input-ime","displayName":"语音输入 · 豆包输入法（非官方）","authType":"none","icon":"icon.png","capabilities":{"media":{"speechRecognition":{"models":[
+   {"id":"voice-input-stream","displayName":"豆包输入法 · 流式听写","protocolId":"voice-input-live","inputs":["audio"],"outputs":["text"]},
+   {"id":"voice-input-wav","displayName":"豆包输入法 · 文件转写","protocolId":"voice-input-file","inputs":["audio"],"outputs":["text"]}
+  ]}}}}]
+ }
+}

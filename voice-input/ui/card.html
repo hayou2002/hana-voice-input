@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语音输入</title><link rel="stylesheet" href="./card.css"><script defer src="./card.js"></script>
+</head><body><main>
+<header><div><div class="wave" aria-hidden="true"> <svg viewBox="0 0 94 24"><path d="M2 12h12m5-3v6m5-11v16m5-12v8m5-14v20m5-17v14m5-9v4m5-7v10m5-6v2m5-5v8m5-5v2m5-3v4m5-2h17"/></svg></div><h1>语音输入</h1><p>豆包输入法 · 非官方</p></div>
+<div class="art"><img src="./assets/header.webp" alt="" decoding="async"><svg viewBox="0 0 58 108" aria-hidden="true"><path d="M31 42v62M15 105h32M31 55C32 87 55 65 55 105"/><g transform="rotate(-16 30 39)"><path d="M13 23v4a17 17 0 0 0 34 0v-4"/><rect x="19" y="3" width="22" height="35" rx="11" fill="#e8ad69"/><path d="M20 14h10m-10 6h10m-10 6h10"/></g></svg></div></header>
+<section><h2>在 Hana 中选择模型</h2>
+<details><summary><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0014 0m-7 7v5m-4 0h8"/></svg>麦克风与通话<small>流式听写</small></summary><p>首次使用请在下方确认授权。在 Hana 的语音识别设置中，将「豆包输入法 · 流式听写」设为默认，再点聊天框的麦克风。通话也可以选择这个模型。</p></details>
+<details><summary><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 14v2m4-5v8m4-6v4"/></svg>音频文件<small>文件转写</small></summary><p>选「豆包输入法 · 文件转写」。支持单声道或双声道 PCM16 WAV（8–96 kHz）。长录音会优先在停顿处分段，识别后按原顺序合并。</p></details></section>
+<section><h2>使用设置</h2>
+<details id="privacy" data-load><summary><svg viewBox="0 0 24 24"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5zM8 12l3 3 5-6"/></svg>语音与隐私<small id="grant">授权管理</small></summary><p>使用非官方接口识别时，扩展会把设备信息和音频发送至豆包处理。撤回同意会中止当前识别。</p><button id="consent" disabled>同意发送设备信息和音频</button></details>
+<details id="network" data-load><summary><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg>网络连接<small id="mode">本机代理 / 直连</small></summary><form><label for="port">本机 HTTP 代理端口</label><div class="line"><input id="port" type="number" min="1024" max="65535" placeholder="直连" disabled><button id="save" disabled>保存</button></div><p>默认使用 7890。清空后保存，可切换到直连。</p></form></details>
+<details id="check" data-load><summary><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>服务自检<small>仅本机</small></summary><p>检查识别进程能否启动，不会打开麦克风或上传音频。</p><button id="health" disabled>检查本地识别服务</button></details></section>
+<p id="permission" hidden>请在 Hana 设置的「应用能力」中允许提供媒体服务，再重新加载扩展。</p><footer aria-live="polite"><p role="status"></p><button id="reload" hidden>重新读取</button></footer>
+</main></body></html>

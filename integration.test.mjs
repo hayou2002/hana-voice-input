@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import app,{wav} from './voice-input/index.js';
+import {live} from './voice-input/asr.mjs';
+import {legacyTail} from '../../repo/service/server.mjs';
+import {spawn} from 'node:child_process';
+import {randomBytes,randomInt} from 'node:crypto';
+import {mkdtemp,writeFile,unlink,rmdir} from 'node:fs/promises';
+import {once} from 'node:events';
+import {resolve} from 'node:path';
+const tmp=()=>mkdtemp(resolve(import.meta.dirname,'fixture-'));
+test('旧版标点改写仍可续写',()=>{assert.equal(legacyTail('你好今天','你好，今天下雨'),'下雨');assert.equal(legacyTail('你好，今天下雨','你好，今天下雨了'),'了')});
+test('同文定稿、回改、静音和排队音频',async()=>{const out=[],order=[];let emit;const s=await live(async({onText})=>{emit=onText;return {async write(b){order.push(b[0])},finish(){order.push('end');return ''},close(){}}},{},{onPartial:p=>out.push(p),onFinal:p=>out.push(p),onError:assert.fail});emit('天气好','好');emit('天气，好','好');emit('天气，好','');emit('天气，好','');s.pushAudio(Uint8Array.of(1));s.pushAudio(Uint8Array.of(2));s.commit();await new Promise(r=>setTimeout(r,20));assert.deepEqual(order,[1,2,'end']);assert.deepEqual(out,[{text:'天气好',unstable:'好'},{text:'天气，好',unstable:'好'},{text:'天气，好'},{text:''}])});
+test('SDK 模拟授权及未同意识别拦截',async()=>{for(const status of ['always','denied']){const adapters=[];let get;await app.apply({tools:{},hooks:{},models:{},providers:{},dataDir:import.meta.dirname,storage:{global:{getAll:()=>({})}},bus:{request:()=>({capabilities:[{status,capability:'app/media.provide'}]})},routes:{register:f=>{f({get:(_,fn)=>get=fn,post(){}});return {ready:Promise.resolve()}}},media:{registerAdapter:a=>{adapters.push(a);return {adapterId:a.id}}}});assert.equal((await get({json:x=>x})).ready,status==='always');assert.equal(adapters.length,status==='always'?2:0);if(adapters.length)await assert.rejects(adapters[0].openSession({},{}),/确认/)}});
+test('WAV 双声道降混和截断检测',async t=>{const d=await tmp(),f=resolve(d,'a.wav');t.after(async()=>{await unlink(f);await rmdir(d)});const b=Buffer.alloc(48);for(const [k,v] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])b.write(v,k);for(const [k,v] of [[4,40],[16,16],[20,1],[22,2],[24,16000],[34,16],[40,4],[44,100],[46,200]])b.writeUInt16LE(v,k);const read=()=>Array.fromAsync(wav({filePath:f},new AbortController().signal));await writeFile(f,b);assert.equal((await read())[0][0],150);await writeFile(f,b.subarray(0,47));await assert.rejects(read(),/截断/)});
+test('真实回环拒绝无凭据及浏览器跨域请求',{timeout:6000},async t=>{const d=await tmp(),n=randomBytes(16).toString('hex'),p=randomInt(42000,60000),key=randomBytes(32).toString('hex'),f=resolve(d,n+'.auth');await writeFile(f,key);const child=spawn(process.execPath,[resolve(import.meta.dirname,'voice-input/runtime.mjs'),d,n,String(p)],{windowsHide:true});t.after(async()=>{child.kill();await unlink(f);await rmdir(d)});await once(child.stdout,'data');const req=async headers=>(await fetch(`http://127.0.0.1:${p}/close/${n}`,{method:'POST',headers})).status;const Authorization='Bearer '+key;assert.equal(await req({}),403);assert.equal(await req({Authorization,Origin:'https://example.org'}),403);assert.equal(await req({Authorization}),200)});
